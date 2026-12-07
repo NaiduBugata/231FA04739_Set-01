@@ -1,0 +1,45 @@
+name: MLOps CI-CD
+
+on: [push, pull_request]
+
+jobs:
+
+  validate:
+
+    runs-on: ubuntu-latest
+
+    steps:
+
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Code validation
+        run: python -m compileall src eda.py pipeline.py app.py tests
+
+      - name: Unit and performance testing
+        run: python -m pytest tests/test_preprocessing.py tests/test_training.py -v
+
+      - name: Train model
+        run: python -m src.train --no-mlflow
+
+      - name: API testing
+        run: python -m pytest tests/test_api.py -v
+
+      - name: Build Docker image
+        run: docker build -t used-car-api .
+
+      - name: Upload trained model
+        uses: actions/upload-artifact@v4
+        with:
+          name: trained-model-and-results
+          path: |
+            models/best_model.pkl
+            outputs/
